@@ -228,13 +228,8 @@ export class InvitationEventService {
       return false;
     }
     //* check if invitation exists
-    const invitation = await this.prisma.invitation.findFirst({
-      where: {
-        OR: [
-          { fromId: data.fromId, toId: client['user'].id },
-          { id: data.invitationId },
-        ],
-      },
+    const invitation = await this.prisma.invitation.findUnique({
+      where: { id: data.invitationId },
     });
     if (!invitation) {
       this.throwInvalidEvent(client);
