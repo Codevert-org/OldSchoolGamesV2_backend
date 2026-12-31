@@ -1,0 +1,5 @@
+# The production .env is mounted by the stack, never shipped in the image
+.env*
+.git
+coverage
+test-results

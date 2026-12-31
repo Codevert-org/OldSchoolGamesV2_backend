@@ -10,7 +10,6 @@ pipeline {
     environment {
         DOCKER_CREDENTIALS = credentials('codevertDocker')
         DOCKER_TAG = "${env.BRANCH_NAME == 'main' ? 'latest' : env.BRANCH_NAME}"
-        ENV_ID = "${env.BRANCH_NAME == 'main' ? 'osg_backend_env' : "osg_backend_env" + env.BRANCH_NAME}"
         DISCORD_WEBHOOK = credentials('discord-osg-webhook')
     }
 
@@ -52,9 +51,6 @@ pipeline {
 
         stage('test') {
             steps {
-                withCredentials([file(credentialsId: "${ENV_ID}", variable: 'envFile')]) {
-                    sh 'cp $envFile $WORKSPACE/.env'
-                }
                 sh 'npm run ci_tests'
             }
             post {
