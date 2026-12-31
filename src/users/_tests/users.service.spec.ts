@@ -261,6 +261,16 @@ describe('UsersService', () => {
       expect(startDate.getDay()).toBe(1);
     });
 
+    it('should start the week on the previous Monday when today is Sunday', async () => {
+      jest.useFakeTimers({ now: new Date(2026, 0, 4, 12) });
+      mockPrisma.gameMatch.findMany.mockResolvedValue([]);
+      await service.getStats(userId, { period: 'week' });
+      jest.useRealTimers();
+
+      const call = mockPrisma.gameMatch.findMany.mock.calls[0][0];
+      expect(call.where.date.gte).toEqual(new Date(2025, 11, 29));
+    });
+
     it('should use correct startDate for month period (first day)', async () => {
       mockPrisma.gameMatch.findMany.mockResolvedValue([]);
       await service.getStats(userId, { period: 'month' });
