@@ -147,4 +147,22 @@ describe('Puissance4Game', () => {
       expect(game.isLocked()).toBe(false);
     });
   });
+
+  describe('draw detection', () => {
+    it('should detect a draw when the board is full with no winner', () => {
+      // A full game where nobody ever aligns 4 pieces
+      const columns = [...'263475174353377627172233526611626141445545'];
+      const results = columns.map((col, i) =>
+        game.play(i % 2 === 0 ? 'Alice' : 'Bob', { col: Number(col) }),
+      ) as any[];
+
+      expect(results.slice(0, -1).every((r) => r.result === false)).toBe(true);
+      expect(results.at(-1).result).toEqual({
+        draw: true,
+        winner: false,
+        cells: false,
+      });
+      expect(game.isLocked()).toBe(true);
+    });
+  });
 });

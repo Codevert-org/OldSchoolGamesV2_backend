@@ -161,4 +161,38 @@ describe('ReversiGame', () => {
       expect(game.isLocked()).toBe(true);
     });
   });
+
+  describe('end of turn on a custom board', () => {
+    const setBoard = (pieces: Record<string, string[]>) => {
+      const cells = (game as any).cells;
+      for (const cell in cells) cells[cell] = false;
+      for (const [player, names] of Object.entries(pieces)) {
+        for (const name of names) cells[name] = player;
+      }
+    };
+
+    it('should let the same player go on when the opponent cannot move', () => {
+      setBoard({
+        Alice: ['c13', 'c53', 'c54', 'c55', 'c56', 'c57', 'c58'],
+        Bob: ['c12', 'c52'],
+      });
+      const result = game.play('Alice', { cellName: 'c11' }) as any;
+
+      expect(result.pass).toBe('Bob');
+      expect(result.turn).toBe('Alice');
+      expect(game.getTurn()).toBe('Alice');
+      expect(game.isLocked()).toBeFalsy();
+    });
+
+    it('should give the win to player 2 when they own more pieces', () => {
+      setBoard({
+        Alice: ['c13'],
+        Bob: ['c12', 'c81', 'c82', 'c83', 'c84', 'c85'],
+      });
+      const result = game.play('Alice', { cellName: 'c11' }) as any;
+
+      expect(result.result.winner).toBe('Bob');
+      expect(game.isLocked()).toBe(true);
+    });
+  });
 });

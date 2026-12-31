@@ -98,6 +98,18 @@ describe('MorpionGame', () => {
       expect(result.result.winner).toBe('Alice');
     });
 
+    it('should detect a win completed by the middle cell', () => {
+      playSequence(game, [
+        { player: 'Alice', cell: 'c11' },
+        { player: 'Bob', cell: 'c21' },
+        { player: 'Alice', cell: 'c13' },
+        { player: 'Bob', cell: 'c22' },
+      ]);
+      const result = game.play('Alice', { cellName: 'c12' }) as any;
+      expect(result.result.winner).toBe('Alice');
+      expect([...result.result.cells].sort()).toEqual(['c11', 'c12', 'c13']);
+    });
+
     it('should lock game after win', () => {
       playSequence(game, [
         { player: 'Alice', cell: 'c11' },
