@@ -134,13 +134,14 @@ export class GameEventService {
       });
       return;
     }
-    const game = this.games.get(data.roomName);
+    // Room names are easy to guess: someone else's game is handled as unknown
+    const game = this.getGameOfPlayer(data.roomName, socket['user'].id);
 
     if (data.eventType === 'getGameData') {
       return this.handleGetGameData(socket, data, game);
     }
     if (data.eventType === 'leave') {
-      return this.handleLeave(socket, server, data);
+      return this.handleLeave(socket, server, data, game);
     }
     if (data.eventType === 'play') {
       return this.handlePlay(socket, server, data, game);
@@ -148,6 +149,16 @@ export class GameEventService {
     if (data.eventType === 'reload') {
       return this.handleReload(socket, server, data, game);
     }
+  }
+
+  private getGameOfPlayer(
+    roomName: string,
+    userId: number,
+  ): GridGame | undefined {
+    const game = this.games.get(roomName);
+    const isPlayer =
+      game?.getPlayer1Id() === userId || game?.getPlayer2Id() === userId;
+    return isPlayer ? game : undefined;
   }
 
   private handleGetGameData(
@@ -174,13 +185,16 @@ export class GameEventService {
     socket.emit('game', { eventType: data.eventType, result });
   }
 
-  private async handleLeave(socket: Socket, server: Server, data: IGameEvent) {
-    const game = this.games.get(data.roomName);
+  private async handleLeave(
+    socket: Socket,
+    server: Server,
+    data: IGameEvent,
+    game: GridGame | undefined,
+  ) {
+    if (!game) return;
     // Cancel any active grace timer for either player before processing leave
-    if (game) {
-      this.cancelGraceTimer(game.getPlayer1Id());
-      this.cancelGraceTimer(game.getPlayer2Id());
-    }
+    this.cancelGraceTimer(game.getPlayer1Id());
+    this.cancelGraceTimer(game.getPlayer2Id());
     this.games.delete(data.roomName);
     this.logger.log(`Game ${data.roomName} closed by ${socket['user'].pseudo}`);
     const opponentSocket = (await server.in(data.roomName).fetchSockets()).find(
@@ -188,7 +202,7 @@ export class GameEventService {
     );
     server.socketsLeave(data.roomName);
     opponentSocket?.emit('game', { eventType: 'leave' });
-    if (game && !game.isLocked()) {
+    if (!game.isLocked()) {
       const gameName = data.roomName.split('_')[0];
       const leaverId = socket['user'].id;
       const winnerId =

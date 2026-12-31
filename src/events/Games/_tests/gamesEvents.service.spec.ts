@@ -184,6 +184,53 @@ describe('GameEventService', () => {
       expect(roomEmit).not.toHaveBeenCalled();
     });
 
+    describe('from a user who is not a player of the room', () => {
+      const eve = () => mockSocket({ id: 3, pseudo: 'Eve' });
+      const send = async (eventType: 'play' | 'reload' | 'leave') => {
+        const socket = eve();
+        await service.handleGameEvent(socket, server, {
+          roomName: ROOM,
+          eventType,
+          cellName: 'c11',
+        });
+        return socket;
+      };
+
+      it('should not end the game on leave', async () => {
+        await send('leave');
+
+        expect(service.getActiveRoomForUser(1)).toBe(ROOM);
+        expect(server.socketsLeave).not.toHaveBeenCalled();
+        expect(alice.emit).not.toHaveBeenCalled();
+        expect(bob.emit).not.toHaveBeenCalled();
+        expect(create).not.toHaveBeenCalled();
+      });
+
+      it.each(['play', 'reload'] as const)(
+        'should answer %s only to them',
+        async (eventType) => {
+          const socket = await send(eventType);
+          expect(socket.emit).toHaveBeenCalledWith('game', {
+            eventType,
+            error: 'Partie introuvable',
+          });
+          expect(roomEmit).not.toHaveBeenCalled();
+        },
+      );
+
+      it('should not reveal the game data', async () => {
+        const socket = eve();
+        await service.handleGameEvent(socket, server, {
+          roomName: ROOM,
+          eventType: 'getGameData',
+        });
+        expect(socket.emit).toHaveBeenCalledWith(
+          'game',
+          expect.objectContaining({ code: 404 }),
+        );
+      });
+    });
+
     describe('getGameData', () => {
       it('should send the game data to the requesting player only', async () => {
         await service.handleGameEvent(alice, server, {

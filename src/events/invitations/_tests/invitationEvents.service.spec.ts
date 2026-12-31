@@ -152,9 +152,18 @@ describe('InvitationEventService', () => {
     const accepted = { eventType: 'accepted', invitationId: 5 } as const;
 
     beforeEach(() => {
-      invitation.findFirst.mockResolvedValue(pending);
       invitation.findUnique.mockResolvedValue(pending);
       invitation.delete.mockResolvedValue(pending);
+    });
+
+    it('should check the very invitation being accepted', async () => {
+      const eve = mockSocket({ id: 3, pseudo: 'Eve' });
+      await service.handleInvitation(eve, accepted, server);
+
+      expect(invitation.findUnique).toHaveBeenCalledWith({ where: { id: 5 } });
+      expect(eve.emit).toHaveBeenCalledWith('invitation', INVALID_EVENT);
+      expect(eve.join).not.toHaveBeenCalled();
+      expectNoWrite();
     });
 
     it('should put both players in the room and start the game', async () => {
@@ -176,7 +185,7 @@ describe('InvitationEventService', () => {
     });
 
     it('should reject an unknown invitation', async () => {
-      invitation.findFirst.mockResolvedValue(null);
+      invitation.findUnique.mockResolvedValue(null);
       await service.handleInvitation(bob, accepted, server);
       expect(bob.emit).toHaveBeenCalledWith('invitation', INVALID_EVENT);
       expectNoWrite();
