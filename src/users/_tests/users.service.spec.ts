@@ -261,6 +261,17 @@ describe('UsersService', () => {
       expect(startDate.getDay()).toBe(1);
     });
 
+    it('should only read the matches played by the user', async () => {
+      mockPrisma.gameMatch.findMany.mockResolvedValue([]);
+      await service.getStats(userId, { period: 'week' });
+
+      const call = mockPrisma.gameMatch.findMany.mock.calls[0][0];
+      expect(call.where.OR).toEqual([
+        { player1Id: userId },
+        { player2Id: userId },
+      ]);
+    });
+
     it('should start the week on the previous Monday when today is Sunday', async () => {
       jest.useFakeTimers({ now: new Date(2026, 0, 4, 12) });
       mockPrisma.gameMatch.findMany.mockResolvedValue([]);

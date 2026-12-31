@@ -115,7 +115,12 @@ export class GameEventService {
           : game.getPlayer1Id();
       this.games.delete(roomName);
       await this.prisma.gameMatch.create({
-        data: { game: gameName, winnerId: opponentId, loserId: userId },
+        data: {
+          ...this.matchPlayers(game),
+          game: gameName,
+          winnerId: opponentId,
+          loserId: userId,
+        },
       });
       server.to(roomName).emit('game', { eventType: 'leave' });
       server.socketsLeave(roomName);
@@ -210,7 +215,12 @@ export class GameEventService {
           ? game.getPlayer2Id()
           : game.getPlayer1Id();
       await this.prisma.gameMatch.create({
-        data: { game: gameName, winnerId, loserId: leaverId },
+        data: {
+          ...this.matchPlayers(game),
+          game: gameName,
+          winnerId,
+          loserId: leaverId,
+        },
       });
     }
   }
@@ -237,6 +247,10 @@ export class GameEventService {
     }
   }
 
+  private matchPlayers(game: GridGame) {
+    return { player1Id: game.getPlayer1Id(), player2Id: game.getPlayer2Id() };
+  }
+
   private async saveMatch(
     roomName: string,
     game: GridGame,
@@ -251,14 +265,14 @@ export class GameEventService {
     const player1Pseudo = game.getPlayer1().pseudo;
     if (result.draw) {
       await this.prisma.gameMatch.create({
-        data: { game: gameName, draw: true },
+        data: { ...this.matchPlayers(game), game: gameName, draw: true },
       });
       return;
     }
     const winnerId = result.winner === player1Pseudo ? player1Id : player2Id;
     const loserId = result.winner === player1Pseudo ? player2Id : player1Id;
     await this.prisma.gameMatch.create({
-      data: { game: gameName, winnerId, loserId },
+      data: { ...this.matchPlayers(game), game: gameName, winnerId, loserId },
     });
   }
 

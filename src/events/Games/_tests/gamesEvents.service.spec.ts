@@ -10,6 +10,7 @@ jest.mock('../../../prisma/prisma.service', () => ({
 
 const ROOM = 'morpion_1';
 const GRACE_PERIOD_MS = 10_000;
+const PLAYERS = { player1Id: 1, player2Id: 2 };
 
 describe('GameEventService', () => {
   const create = jest.fn();
@@ -127,7 +128,12 @@ describe('GameEventService', () => {
         await jest.advanceTimersByTimeAsync(1);
 
         expect(create).toHaveBeenCalledWith({
-          data: { game: 'morpion', winnerId: winner, loserId: leaver },
+          data: {
+            ...PLAYERS,
+            game: 'morpion',
+            winnerId: winner,
+            loserId: leaver,
+          },
         });
         expect(server.to).toHaveBeenCalledWith(ROOM);
         expect(roomEmit).toHaveBeenCalledWith('game', { eventType: 'leave' });
@@ -303,7 +309,9 @@ describe('GameEventService', () => {
       ])('should save the match won by $name', async ({ cells, saved }) => {
         await playAll(cells);
         expect(create).toHaveBeenCalledTimes(1);
-        expect(create).toHaveBeenCalledWith({ data: saved });
+        expect(create).toHaveBeenCalledWith({
+          data: { ...PLAYERS, ...saved },
+        });
       });
 
       it('should cancel the grace timers when the game ends', async () => {
@@ -338,7 +346,7 @@ describe('GameEventService', () => {
           expect(socket.emit).not.toHaveBeenCalled();
           expect(server.socketsLeave).toHaveBeenCalledWith(ROOM);
           expect(create).toHaveBeenCalledWith({
-            data: { game: 'morpion', winnerId, loserId },
+            data: { ...PLAYERS, game: 'morpion', winnerId, loserId },
           });
           expect(service.hasActiveTimer(winnerId)).toBe(false);
           expect(service.getActiveRoomForUser(1)).toBeUndefined();
