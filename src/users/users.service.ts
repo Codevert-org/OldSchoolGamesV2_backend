@@ -121,7 +121,7 @@ export class UsersService {
     const matches = await this.prisma.gameMatch.findMany({
       where: {
         date: { gte: startDate },
-        OR: [{ winnerId: userId }, { loserId: userId }, { draw: true }],
+        OR: [{ player1Id: userId }, { player2Id: userId }],
       },
     });
 

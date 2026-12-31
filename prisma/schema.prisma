@@ -15,6 +15,8 @@ model User {
   password  String?
   invitationsFrom Invitation[] @relation("invitationsFrom")
   invitationsTo Invitation[] @relation("invitationsTo")
+  gamesAsPlayer1  GameMatch[]  @relation("gameMatchPlayer1")
+  gamesAsPlayer2  GameMatch[]  @relation("gameMatchPlayer2")
   gamesWon        GameMatch[]  @relation("gameMatchWinner")
   gamesLost       GameMatch[]  @relation("gameMatchLoser")
   createdAt DateTime @default(now())
@@ -35,6 +37,10 @@ model GameMatch {
   game     String
   date     DateTime @default(now())
   draw     Boolean  @default(false)
+  player1   User?   @relation("gameMatchPlayer1", fields: [player1Id], references: [id], onDelete: SetNull)
+  player1Id Int?
+  player2   User?   @relation("gameMatchPlayer2", fields: [player2Id], references: [id], onDelete: SetNull)
+  player2Id Int?
   winner   User?    @relation("gameMatchWinner", fields: [winnerId], references: [id], onDelete: SetNull)
   winnerId Int?
   loser    User?    @relation("gameMatchLoser", fields: [loserId], references: [id], onDelete: SetNull)

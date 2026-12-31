@@ -212,7 +212,7 @@ id, fromUser, toUser, game
 
 ### GameMatch
 ```
-id, game, winnerId (nullable), loserId (nullable), draw (boolean), date
+id, game, player1Id (nullable), player2Id (nullable), winnerId (nullable), loserId (nullable), draw (boolean), date
 ```
 
 ---
